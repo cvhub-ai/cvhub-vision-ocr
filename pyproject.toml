@@ -3,24 +3,25 @@ name = "cvhub-ocr"
 version = "0.1.0"
 description = "OCR Modul in CvHub"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.12,<3.13"
 dependencies = [
-    "dotenv>=0.9.9",
     "grpcio>=1.81.1",
-    "grpcio-tools>=1.81.1",
-    "numpy>=1.21.0",
-    "paddleocr>=3.4.1",
-    "paddlepaddle-gpu==3.2.0",
+    "grpcio-health-checking>=1.81.1",
+    "numpy>=1.26,<3",
+    "onnxruntime-gpu[cuda,cudnn]==1.26.0",
+    "opencv-python-headless>=4.10,<5",
     "protobuf>=6.33.6",
+    "python-dotenv>=1.0",
+    "pyyaml>=6.0",
 ]
+
+[tool.uv]
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
 
 [[tool.uv.index]]
 name = "paddlepaddle"
 url = "https://www.paddlepaddle.org.cn/packages/stable/cu126/"
 explicit = true
-
-[tool.uv.sources]
-paddlepaddle-gpu = { index = "paddlepaddle" }
 
 [tool.uv.workspace]
 members = [
@@ -32,6 +33,7 @@ dev = [
     "grpcio-tools>=1.81.1",
     "pytest>=9.1.0",
     "pytest-mock>=3.15.1",
+    "ruff>=0.17.6",
 ]
 
 [tool.pytest.ini_options]

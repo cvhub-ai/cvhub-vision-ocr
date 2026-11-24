@@ -1,0 +1,13 @@
+runtime:
+  provider: CUDAExecutionProvider
+  device_id: 0
+
+# Replace these placeholder paths with the actual ONNX model and dictionary paths.
+# Relative paths are resolved from the project root. Absolute paths also work.
+detector:
+  model_path: models/ppocrv6_medium/detection/inference.onnx
+  inference_config_path: models/ppocrv6_medium/detection/inference.yml
+
+recognizer:
+  model_path: models/ppocrv6_medium/recognition/inference.onnx
+  inference_config_path: models/ppocrv6_medium/recognition/inference.yml

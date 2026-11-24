@@ -1,217 +1,211 @@
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
 
-from src.config.config_loader import OcrConfigLoader
-from src.models.ocr_input import DetectorType, RecognizerType
+from src.cvhub_vision_ocr.config.config_loader import OcrConfigLoader
+
+PATH_FIELDS = (
+    ("detector", "model_path"),
+    ("detector", "inference_config_path"),
+    ("recognizer", "model_path"),
+    ("recognizer", "inference_config_path"),
+)
 
 
 @pytest.fixture
-def valid_config() -> dict:
+def valid_config() -> dict[str, Any]:
     return {
-        "pipeline": {
-            "detector": {
-                "type": "PADDLE",
-            },
-            "recognizer": {
-                "type": "PADDLE",
-            },
+        "runtime": {
+            "provider": "CUDAExecutionProvider",
+            "device_id": 0,
         },
         "detector": {
-            "paddle": {
-                "model_name": "test_detector",
-                "model_dir": "models/detector",
-                "device": "cpu",
-            }
+            "model_path": "models/ppocrv6_medium/detection/inference.onnx",
+            "inference_config_path": "models/ppocrv6_medium/detection/inference.yml",
         },
         "recognizer": {
-            "paddle": {
-                "model_name": "test_recognizer",
-                "model_dir": "models/recognizer",
-                "device": "cpu",
-            }
+            "model_path": "models/ppocrv6_medium/recognition/inference.onnx",
+            "inference_config_path": "models/ppocrv6_medium/recognition/inference.yml",
         },
     }
 
 
-@pytest.fixture
-def config_path(
-    tmp_path: Path,
-    valid_config: dict,
-) -> Path:
-    path = tmp_path / "ocr_config.yml"
+def _write_config(tmp_path: Path, content: Any) -> Path:
+    config_path = tmp_path / "ocr_config.yml"
+    config_path.write_text(
+        yaml.safe_dump(content, allow_unicode=True),
+        encoding="utf-8",
+    )
+    return config_path
 
-    with path.open("w", encoding="utf-8") as file:
-        yaml.safe_dump(
-            valid_config,
-            file,
+
+@pytest.mark.parametrize("provider", ["CPUExecutionProvider", "CUDAExecutionProvider"])
+def test_load_valid_config(
+    tmp_path: Path,
+    valid_config: dict[str, Any],
+    project_root: Path,
+    provider: str,
+) -> None:
+    valid_config["runtime"]["provider"] = provider
+    valid_config["runtime"]["device_id"] = 1
+    config_path = _write_config(tmp_path, valid_config)
+
+    config = OcrConfigLoader(config_path).load()
+
+    assert config["runtime"] == {"provider": provider, "device_id": 1}
+    for section, field in PATH_FIELDS:
+        assert (
+            config[section][field]
+            == (project_root / valid_config[section][field]).resolve()
         )
 
-    return path
 
-
-def test_load_returns_configs(
-    config_path: Path,
-) -> None:
-    loader = OcrConfigLoader(config_path)
-
-    pipeline_config, detector_config, recognizer_config = loader.load()
-
-    assert isinstance(pipeline_config, dict)
-    assert isinstance(detector_config, dict)
-    assert isinstance(recognizer_config, dict)
-
-
-def test_load_converts_detector_type_to_enum(
-    config_path: Path,
-) -> None:
-    loader = OcrConfigLoader(config_path)
-
-    pipeline_config, _, _ = loader.load()
-
-    assert pipeline_config["detector"]["type"] == DetectorType.PADDLE
-
-
-def test_load_converts_recognizer_type_to_enum(
-    config_path: Path,
-) -> None:
-    loader = OcrConfigLoader(config_path)
-
-    pipeline_config, _, _ = loader.load()
-
-    assert pipeline_config["recognizer"]["type"] == RecognizerType.PADDLE
-
-
-def test_load_returns_selected_detector_config(
-    config_path: Path,
-) -> None:
-    loader = OcrConfigLoader(config_path)
-
-    _, detector_config, _ = loader.load()
-
-    assert detector_config["model_name"] == "test_detector"
-    assert detector_config["model_dir"] == "models/detector"
-    assert detector_config["device"] == "cpu"
-
-
-def test_load_returns_selected_recognizer_config(
-    config_path: Path,
-) -> None:
-    loader = OcrConfigLoader(config_path)
-
-    _, _, recognizer_config = loader.load()
-
-    assert recognizer_config["model_name"] == "test_recognizer"
-    assert recognizer_config["model_dir"] == "models/recognizer"
-    assert recognizer_config["device"] == "cpu"
-
-
-def test_load_raises_error_when_config_file_missing(
+def test_relative_model_paths_ignore_working_directory(
     tmp_path: Path,
+    valid_config: dict[str, Any],
+    project_root: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    config_path = tmp_path / "missing.yml"
+    config_path = _write_config(tmp_path, valid_config)
+    monkeypatch.chdir(tmp_path)
 
-    loader = OcrConfigLoader(config_path)
+    config = OcrConfigLoader(config_path).load()
 
-    with pytest.raises(FileNotFoundError):
-        loader.load()
+    for section, field in PATH_FIELDS:
+        assert (
+            config[section][field]
+            == (project_root / valid_config[section][field]).resolve()
+        )
 
 
-def test_load_raises_error_when_pipeline_missing(
+def test_absolute_model_paths_do_not_require_existing_files(
     tmp_path: Path,
+    valid_config: dict[str, Any],
 ) -> None:
-    config = {
-        "detector": {},
-        "recognizer": {},
-    }
+    for section, field in PATH_FIELDS:
+        valid_config[section][field] = str(tmp_path / section / field)
+    config_path = _write_config(tmp_path, valid_config)
 
+    config = OcrConfigLoader(config_path).load()
+
+    for section, field in PATH_FIELDS:
+        expected = Path(valid_config[section][field])
+        assert not expected.exists()
+        assert config[section][field] == expected.resolve()
+
+
+def test_home_directory_is_expanded(
+    tmp_path: Path,
+    valid_config: dict[str, Any],
+) -> None:
+    valid_config["detector"]["model_path"] = "~/ocr-test-models/inference.onnx"
+    config_path = _write_config(tmp_path, valid_config)
+
+    config = OcrConfigLoader(str(config_path)).load()
+
+    assert (
+        config["detector"]["model_path"]
+        == (Path.home() / "ocr-test-models" / "inference.onnx").resolve()
+    )
+
+
+def test_missing_config_file(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError, match="OCR config does not exist"):
+        OcrConfigLoader(tmp_path / "missing.yml").load()
+
+
+def test_config_path_is_directory(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="OCR config path is not a file"):
+        OcrConfigLoader(tmp_path).load()
+
+
+@pytest.mark.parametrize("content", [None, [], "text"])
+def test_yaml_root_must_be_mapping(tmp_path: Path, content: Any) -> None:
+    config_path = _write_config(tmp_path, content)
+    with pytest.raises(TypeError, match="OCR config must be a mapping"):
+        OcrConfigLoader(config_path).load()
+
+
+def test_invalid_yaml_syntax(tmp_path: Path) -> None:
     config_path = tmp_path / "ocr_config.yml"
-
-    with config_path.open("w", encoding="utf-8") as file:
-        yaml.safe_dump(config, file)
-
-    loader = OcrConfigLoader(config_path)
-
-    with pytest.raises(ValueError):
-        loader.load()
+    config_path.write_text("runtime: [", encoding="utf-8")
+    with pytest.raises(yaml.YAMLError):
+        OcrConfigLoader(config_path).load()
 
 
-def test_load_raises_error_for_unsupported_detector_type(
+@pytest.mark.parametrize("section", ["runtime", "detector", "recognizer"])
+def test_required_section_missing(
     tmp_path: Path,
-    valid_config: dict,
+    valid_config: dict[str, Any],
+    section: str,
 ) -> None:
-    valid_config["pipeline"]["detector"]["type"] = "UNKNOWN"
-
-    config_path = tmp_path / "ocr_config.yml"
-
-    with config_path.open("w", encoding="utf-8") as file:
-        yaml.safe_dump(valid_config, file)
-
-    loader = OcrConfigLoader(config_path)
-
-    with pytest.raises(
-        ValueError,
-        match="Unsupported detector type",
-    ):
-        loader.load()
+    del valid_config[section]
+    config_path = _write_config(tmp_path, valid_config)
+    with pytest.raises(ValueError, match=f"section is missing: {section}"):
+        OcrConfigLoader(config_path).load()
 
 
-def test_load_raises_error_for_unsupported_recognizer_type(
+@pytest.mark.parametrize("section", ["runtime", "detector", "recognizer"])
+def test_section_must_be_mapping(
     tmp_path: Path,
-    valid_config: dict,
+    valid_config: dict[str, Any],
+    section: str,
 ) -> None:
-    valid_config["pipeline"]["recognizer"]["type"] = "UNKNOWN"
-
-    config_path = tmp_path / "ocr_config.yml"
-
-    with config_path.open("w", encoding="utf-8") as file:
-        yaml.safe_dump(valid_config, file)
-
-    loader = OcrConfigLoader(config_path)
-
-    with pytest.raises(
-        ValueError,
-        match="Unsupported recognizer type",
-    ):
-        loader.load()
+    valid_config[section] = []
+    config_path = _write_config(tmp_path, valid_config)
+    with pytest.raises(TypeError, match=f"section must be a mapping: {section}"):
+        OcrConfigLoader(config_path).load()
 
 
-def test_load_raises_error_when_detector_config_missing(
+@pytest.mark.parametrize(
+    "field, value",
+    [
+        ("provider", "cuda"),
+        ("provider", None),
+        ("device_id", -1),
+        ("device_id", True),
+        ("device_id", 0.5),
+        ("device_id", "0"),
+        ("device_id", None),
+    ],
+)
+def test_invalid_runtime_setting(
     tmp_path: Path,
-    valid_config: dict,
+    valid_config: dict[str, Any],
+    field: str,
+    value: Any,
 ) -> None:
-    valid_config["detector"].pop("paddle")
-
-    config_path = tmp_path / "ocr_config.yml"
-
-    with config_path.open("w", encoding="utf-8") as file:
-        yaml.safe_dump(valid_config, file)
-
-    loader = OcrConfigLoader(config_path)
-
-    with pytest.raises(
-        ValueError,
-        match="Detector config for type",
-    ):
-        loader.load()
+    valid_config["runtime"][field] = value
+    config_path = _write_config(tmp_path, valid_config)
+    with pytest.raises(ValueError, match=rf"runtime\.{field}"):
+        OcrConfigLoader(config_path).load()
 
 
-def test_load_raises_error_when_recognizer_config_missing(
+@pytest.mark.parametrize("section, field", PATH_FIELDS)
+def test_required_path_missing(
     tmp_path: Path,
-    valid_config: dict,
+    valid_config: dict[str, Any],
+    section: str,
+    field: str,
 ) -> None:
-    valid_config["recognizer"].pop("paddle")
+    del valid_config[section][field]
+    config_path = _write_config(tmp_path, valid_config)
+    with pytest.raises(ValueError, match=rf"{section}\.{field}"):
+        OcrConfigLoader(config_path).load()
 
-    config_path = tmp_path / "ocr_config.yml"
 
-    with config_path.open("w", encoding="utf-8") as file:
-        yaml.safe_dump(valid_config, file)
-
-    loader = OcrConfigLoader(config_path)
-
-    with pytest.raises(
-        ValueError,
-        match="Recognizer config for type",
-    ):
-        loader.load()
+@pytest.mark.parametrize("section, field", PATH_FIELDS)
+@pytest.mark.parametrize("value", ["", "   ", None, 123])
+def test_invalid_path_value(
+    tmp_path: Path,
+    valid_config: dict[str, Any],
+    section: str,
+    field: str,
+    value: Any,
+) -> None:
+    valid_config[section][field] = value
+    config_path = _write_config(tmp_path, valid_config)
+    with pytest.raises(ValueError, match=rf"{section}\.{field}"):
+        OcrConfigLoader(config_path).load()

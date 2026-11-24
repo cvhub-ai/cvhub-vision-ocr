@@ -1,18 +1,19 @@
 syntax = "proto3";
 
-package cvhub.ocr.v1;
+// buf:lint:ignore PACKAGE_DIRECTORY_MATCH
+package cvhub.vision.ocr.v1;
+
+option go_package = "cvhub-vision-platform/internal/gen/ocr/v1;ocrv1";
 
 service OcrService {
-
   // process single image
-  rpc ProcessSingleImage(OcrSingleProcessRequest) returns (OcrSingleProcessResponse);
+  rpc ProcessSingleImage(ProcessSingleImageRequest) returns (ProcessSingleImageResponse);
 
   // process multi images in one request
-  rpc ProcessBatchImages(OcrBatchProcessRequest) returns (OcrBatchProcessResponse);
-  
+  rpc ProcessBatchImages(ProcessBatchImagesRequest) returns (ProcessBatchImagesResponse);
+
   // return supported formats, service version and processing limits
   rpc GetCapabilities(GetCapabilitiesRequest) returns (GetCapabilitiesResponse);
-
 }
 
 // -----------------------------------------------------------------------------
@@ -20,26 +21,26 @@ service OcrService {
 // -----------------------------------------------------------------------------
 
 message RequestContext {
-    string request_id = 1;
-    string client_id = 2;
+  string request_id = 1;
+  string client_id = 2;
 }
 
 message ResponseContext {
-    string request_id = 1;
-    string client_id = 2;
+  string request_id = 1;
+  string client_id = 2;
 }
 
 // -----------------------------------------------------------------------------
 // Single image process
 // -----------------------------------------------------------------------------
 
-message OcrSingleProcessRequest {
+message ProcessSingleImageRequest {
   RequestContext context = 1;
   ImageInput image = 2;
   OcrOptions options = 3;
 }
 
-message OcrSingleProcessResponse {
+message ProcessSingleImageResponse {
   ResponseContext context = 1;
   ImageResult result = 2;
 }
@@ -48,13 +49,13 @@ message OcrSingleProcessResponse {
 // Batch images process
 // -----------------------------------------------------------------------------
 
-message OcrBatchProcessRequest {
+message ProcessBatchImagesRequest {
   RequestContext context = 1;
   repeated ImageInput images = 2;
   OcrOptions options = 3;
 }
 
-message OcrBatchProcessResponse {
+message ProcessBatchImagesResponse {
   ResponseContext context = 1;
   repeated BatchItemResult results = 2;
 }
@@ -126,10 +127,10 @@ message ProcessingMetadata {
 
 enum ItemErrorCode {
   ITEM_ERROR_CODE_UNSPECIFIED = 0;
-  INVALID_IMAGE = 1;
-  UNSUPPORTED_FORMAT = 2;
-  IMAGE_TOO_LARGE = 3;
-  PROCESSING_FAILED = 4;
+  ITEM_ERROR_CODE_INVALID_IMAGE = 1;
+  ITEM_ERROR_CODE_UNSUPPORTED_FORMAT = 2;
+  ITEM_ERROR_CODE_IMAGE_TOO_LARGE = 3;
+  ITEM_ERROR_CODE_PROCESSING_FAILED = 4;
 }
 
 message ItemError {

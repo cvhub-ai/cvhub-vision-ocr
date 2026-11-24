@@ -12,16 +12,16 @@ DESCRIPTOR: _descriptor.FileDescriptor
 class ItemErrorCode(int, metaclass=_enum_type_wrapper.EnumTypeWrapper):
     __slots__ = ()
     ITEM_ERROR_CODE_UNSPECIFIED: _ClassVar[ItemErrorCode]
-    INVALID_IMAGE: _ClassVar[ItemErrorCode]
-    UNSUPPORTED_FORMAT: _ClassVar[ItemErrorCode]
-    IMAGE_TOO_LARGE: _ClassVar[ItemErrorCode]
-    PROCESSING_FAILED: _ClassVar[ItemErrorCode]
+    ITEM_ERROR_CODE_INVALID_IMAGE: _ClassVar[ItemErrorCode]
+    ITEM_ERROR_CODE_UNSUPPORTED_FORMAT: _ClassVar[ItemErrorCode]
+    ITEM_ERROR_CODE_IMAGE_TOO_LARGE: _ClassVar[ItemErrorCode]
+    ITEM_ERROR_CODE_PROCESSING_FAILED: _ClassVar[ItemErrorCode]
 
 ITEM_ERROR_CODE_UNSPECIFIED: ItemErrorCode
-INVALID_IMAGE: ItemErrorCode
-UNSUPPORTED_FORMAT: ItemErrorCode
-IMAGE_TOO_LARGE: ItemErrorCode
-PROCESSING_FAILED: ItemErrorCode
+ITEM_ERROR_CODE_INVALID_IMAGE: ItemErrorCode
+ITEM_ERROR_CODE_UNSUPPORTED_FORMAT: ItemErrorCode
+ITEM_ERROR_CODE_IMAGE_TOO_LARGE: ItemErrorCode
+ITEM_ERROR_CODE_PROCESSING_FAILED: ItemErrorCode
 
 class RequestContext(_message.Message):
     __slots__ = ("client_id", "request_id")
@@ -43,7 +43,7 @@ class ResponseContext(_message.Message):
         self, request_id: str | None = ..., client_id: str | None = ...
     ) -> None: ...
 
-class OcrSingleProcessRequest(_message.Message):
+class ProcessSingleImageRequest(_message.Message):
     __slots__ = ("context", "image", "options")
     CONTEXT_FIELD_NUMBER: _ClassVar[int]
     IMAGE_FIELD_NUMBER: _ClassVar[int]
@@ -58,7 +58,7 @@ class OcrSingleProcessRequest(_message.Message):
         options: OcrOptions | _Mapping | None = ...,
     ) -> None: ...
 
-class OcrSingleProcessResponse(_message.Message):
+class ProcessSingleImageResponse(_message.Message):
     __slots__ = ("context", "result")
     CONTEXT_FIELD_NUMBER: _ClassVar[int]
     RESULT_FIELD_NUMBER: _ClassVar[int]
@@ -70,7 +70,7 @@ class OcrSingleProcessResponse(_message.Message):
         result: ImageResult | _Mapping | None = ...,
     ) -> None: ...
 
-class OcrBatchProcessRequest(_message.Message):
+class ProcessBatchImagesRequest(_message.Message):
     __slots__ = ("context", "images", "options")
     CONTEXT_FIELD_NUMBER: _ClassVar[int]
     IMAGES_FIELD_NUMBER: _ClassVar[int]
@@ -85,7 +85,7 @@ class OcrBatchProcessRequest(_message.Message):
         options: OcrOptions | _Mapping | None = ...,
     ) -> None: ...
 
-class OcrBatchProcessResponse(_message.Message):
+class ProcessBatchImagesResponse(_message.Message):
     __slots__ = ("context", "results")
     CONTEXT_FIELD_NUMBER: _ClassVar[int]
     RESULTS_FIELD_NUMBER: _ClassVar[int]

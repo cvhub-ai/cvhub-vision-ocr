@@ -37,19 +37,19 @@ class OcrServiceStub:
             channel: A grpc.Channel.
         """
         self.ProcessSingleImage = channel.unary_unary(
-            "/cvhub.ocr.v1.OcrService/ProcessSingleImage",
-            request_serializer=ocr__pb2.OcrSingleProcessRequest.SerializeToString,
-            response_deserializer=ocr__pb2.OcrSingleProcessResponse.FromString,
+            "/cvhub.vision.ocr.v1.OcrService/ProcessSingleImage",
+            request_serializer=ocr__pb2.ProcessSingleImageRequest.SerializeToString,
+            response_deserializer=ocr__pb2.ProcessSingleImageResponse.FromString,
             _registered_method=True,
         )
         self.ProcessBatchImages = channel.unary_unary(
-            "/cvhub.ocr.v1.OcrService/ProcessBatchImages",
-            request_serializer=ocr__pb2.OcrBatchProcessRequest.SerializeToString,
-            response_deserializer=ocr__pb2.OcrBatchProcessResponse.FromString,
+            "/cvhub.vision.ocr.v1.OcrService/ProcessBatchImages",
+            request_serializer=ocr__pb2.ProcessBatchImagesRequest.SerializeToString,
+            response_deserializer=ocr__pb2.ProcessBatchImagesResponse.FromString,
             _registered_method=True,
         )
         self.GetCapabilities = channel.unary_unary(
-            "/cvhub.ocr.v1.OcrService/GetCapabilities",
+            "/cvhub.vision.ocr.v1.OcrService/GetCapabilities",
             request_serializer=ocr__pb2.GetCapabilitiesRequest.SerializeToString,
             response_deserializer=ocr__pb2.GetCapabilitiesResponse.FromString,
             _registered_method=True,
@@ -82,13 +82,13 @@ def add_OcrServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
         "ProcessSingleImage": grpc.unary_unary_rpc_method_handler(
             servicer.ProcessSingleImage,
-            request_deserializer=ocr__pb2.OcrSingleProcessRequest.FromString,
-            response_serializer=ocr__pb2.OcrSingleProcessResponse.SerializeToString,
+            request_deserializer=ocr__pb2.ProcessSingleImageRequest.FromString,
+            response_serializer=ocr__pb2.ProcessSingleImageResponse.SerializeToString,
         ),
         "ProcessBatchImages": grpc.unary_unary_rpc_method_handler(
             servicer.ProcessBatchImages,
-            request_deserializer=ocr__pb2.OcrBatchProcessRequest.FromString,
-            response_serializer=ocr__pb2.OcrBatchProcessResponse.SerializeToString,
+            request_deserializer=ocr__pb2.ProcessBatchImagesRequest.FromString,
+            response_serializer=ocr__pb2.ProcessBatchImagesResponse.SerializeToString,
         ),
         "GetCapabilities": grpc.unary_unary_rpc_method_handler(
             servicer.GetCapabilities,
@@ -97,11 +97,11 @@ def add_OcrServiceServicer_to_server(servicer, server):
         ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
-        "cvhub.ocr.v1.OcrService", rpc_method_handlers
+        "cvhub.vision.ocr.v1.OcrService", rpc_method_handlers
     )
     server.add_generic_rpc_handlers((generic_handler,))
     server.add_registered_method_handlers(
-        "cvhub.ocr.v1.OcrService", rpc_method_handlers
+        "cvhub.vision.ocr.v1.OcrService", rpc_method_handlers
     )
 
 
@@ -122,12 +122,12 @@ class OcrService:
         timeout=None,
         metadata=None,
     ):
-        return grpc.experimental.unary_unary(  # type: ignore
+        return grpc.experimental.unary_unary(
             request,
             target,
-            "/cvhub.ocr.v1.OcrService/ProcessSingleImage",
-            ocr__pb2.OcrSingleProcessRequest.SerializeToString,
-            ocr__pb2.OcrSingleProcessResponse.FromString,
+            "/cvhub.vision.ocr.v1.OcrService/ProcessSingleImage",
+            ocr__pb2.ProcessSingleImageRequest.SerializeToString,
+            ocr__pb2.ProcessSingleImageResponse.FromString,
             options,
             channel_credentials,
             insecure,
@@ -152,12 +152,12 @@ class OcrService:
         timeout=None,
         metadata=None,
     ):
-        return grpc.experimental.unary_unary(  # type: ignore
+        return grpc.experimental.unary_unary(
             request,
             target,
-            "/cvhub.ocr.v1.OcrService/ProcessBatchImages",
-            ocr__pb2.OcrBatchProcessRequest.SerializeToString,
-            ocr__pb2.OcrBatchProcessResponse.FromString,
+            "/cvhub.vision.ocr.v1.OcrService/ProcessBatchImages",
+            ocr__pb2.ProcessBatchImagesRequest.SerializeToString,
+            ocr__pb2.ProcessBatchImagesResponse.FromString,
             options,
             channel_credentials,
             insecure,
@@ -182,10 +182,10 @@ class OcrService:
         timeout=None,
         metadata=None,
     ):
-        return grpc.experimental.unary_unary(  # type: ignore
+        return grpc.experimental.unary_unary(
             request,
             target,
-            "/cvhub.ocr.v1.OcrService/GetCapabilities",
+            "/cvhub.vision.ocr.v1.OcrService/GetCapabilities",
             ocr__pb2.GetCapabilitiesRequest.SerializeToString,
             ocr__pb2.GetCapabilitiesResponse.FromString,
             options,

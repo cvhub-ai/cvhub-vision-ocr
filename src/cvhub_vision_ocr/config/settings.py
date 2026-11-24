@@ -12,11 +12,9 @@ PORT = int(os.getenv("PORT", "50051"))
 
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
 
-DEVICE = os.getenv("DEVICE", "cuda")
-
 CONFIG_PATH = os.getenv(
     "CONFIG_PATH",
-    "config/ocr_model_config.yml",
+    "config/ocr_config.yml",
 )
 
 MAX_IMAGE_SIZE_MB = int(
@@ -54,9 +52,6 @@ if not SERVICE_NAME.strip():
 
 if not 1 <= PORT <= 65535:
     raise ValueError("PORT must be between 1 and 65535.")
-
-if DEVICE not in {"cpu", "cuda"}:
-    raise ValueError("DEVICE must be either 'cpu' or 'cuda'.")
 
 if MAX_IMAGE_SIZE_MB <= 0:
     raise ValueError("MAX_IMAGE_SIZE_MB must be greater than 0.")
